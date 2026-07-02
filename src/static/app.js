@@ -25,9 +25,77 @@ document.addEventListener("DOMContentLoaded", () => {
           <p>${details.description}</p>
           <p><strong>Schedule:</strong> ${details.schedule}</p>
           <p><strong>Availability:</strong> ${spotsLeft} spots left</p>
+          <div class="participants">
+            <p><strong>Participants:</strong></p>
+            <ul class="participants-list"></ul>
+          </div>
         `;
 
+        const participantsList = activityCard.querySelector('.participants-list');
+
+        if (details.participants.length) {
+          details.participants.forEach(email => {
+            const participantItem = document.createElement('li');
+            participantItem.className = 'participant-item';
+
+            const participantName = document.createElement('span');
+            participantName.textContent = email;
+
+            const removeButton = document.createElement('button');
+            removeButton.type = 'button';
+            removeButton.className = 'remove-participant';
+            removeButton.dataset.activity = name;
+            removeButton.dataset.email = email;
+            removeButton.textContent = '×';
+            removeButton.title = `Remove ${email}`;
+
+            participantItem.appendChild(participantName);
+            participantItem.appendChild(removeButton);
+            participantsList.appendChild(participantItem);
+          });
+        } else {
+          const emptyItem = document.createElement('li');
+          emptyItem.textContent = 'No participants yet';
+          participantsList.appendChild(emptyItem);
+        }
+
         activitiesList.appendChild(activityCard);
+      });
+
+      activitiesList.addEventListener('click', async (event) => {
+        const button = event.target.closest('.remove-participant');
+        if (!button) return;
+
+        const activity = button.dataset.activity;
+        const email = button.dataset.email;
+
+        try {
+          const deleteResponse = await fetch(
+            `/activities/${encodeURIComponent(activity)}/participants?email=${encodeURIComponent(email)}`,
+            { method: 'DELETE' }
+          );
+
+          const deleteResult = await deleteResponse.json();
+
+          if (deleteResponse.ok) {
+            messageDiv.textContent = deleteResult.message;
+            messageDiv.className = 'success';
+            await fetchActivities();
+          } else {
+            messageDiv.textContent = deleteResult.detail || 'Could not remove participant';
+            messageDiv.className = 'error';
+          }
+        } catch (error) {
+          messageDiv.textContent = 'Failed to remove participant. Please try again.';
+          messageDiv.className = 'error';
+          console.error('Error removing participant:', error);
+        }
+
+        messageDiv.classList.remove('hidden');
+        setTimeout(() => {
+          messageDiv.classList.add('hidden');
+        }, 5000);
+      });
 
         // Add option to select dropdown
         const option = document.createElement("option");
